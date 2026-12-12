@@ -1,0 +1,44 @@
+name: Build KKS VR Studio
+
+on:
+  push:
+    branches: [master, 'ai/**']
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore Studio packages
+        run: msbuild CharaStudioVR/KKS_Studio.csproj /t:Restore /p:Configuration=Release
+
+      - name: Build Studio
+        run: msbuild CharaStudioVR/KKS_Studio.csproj /p:Configuration=Release /m
+
+      # Main game (disabled for now)
+      # - name: Restore Game packages
+      #   run: msbuild KKS_VR/KKS_Game.csproj /t:Restore /p:Configuration=Release
+      # - name: Build Game
+      #   run: msbuild KKS_VR/KKS_Game.csproj /p:Configuration=Release /m
+
+      - name: Upload Studio DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: KKS_Studio-${{ github.sha }}
+          path: bin/KKS/KKS_CharaStudioVR.dll
+          if-no-files-found: error
