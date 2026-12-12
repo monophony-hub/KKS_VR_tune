@@ -42,6 +42,7 @@ namespace KK_VR
                 BepInExVrLogBackend.ApplyYourself();
                 OpenVRHelperTempfixHook.Patch();
                 var settings = StudioSettings.Create(Config);
+                StudioPerformance.Bind(Config);
                 StartCoroutine(LoadDevice(settings));
             }
         }
@@ -55,7 +56,7 @@ namespace KK_VR
             base.Logger.LogInfo("Loading OpenVR...");
 
             var ovrsettings = OpenVRSettings.GetSettings(true);
-            ovrsettings.StereoRenderingMode = OpenVRSettings.StereoRenderingModes.MultiPass;
+            ovrsettings.StereoRenderingMode = StudioPerformance.StereoMode.Value;
             ovrsettings.InitializationType = OpenVRSettings.InitializationTypes.Scene;
             ovrsettings.EditorAppKey = "kss.charastudio.exe";
             var instance = SteamVR_Settings.instance;
@@ -123,6 +124,7 @@ namespace KK_VR
 
             var obj = new GameObject("KKSCharaStudioVR");
             DontDestroyOnLoad(obj);
+            obj.AddComponent<StudioPerformance>();
             IKTool.Create(obj);
             VRCameraMoveHelper.Install(obj);
             VRItemObjMoveHelper.Install(obj);
