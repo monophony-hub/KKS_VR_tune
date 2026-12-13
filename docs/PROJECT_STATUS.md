@@ -1,6 +1,6 @@
 # KKS_VR 開発状況（PROJECT_STATUS）
 
-更新日：2026-12-13（ビルド環境整備・ローカル修正反映完了）
+更新日：2026-12-13（性能測定・GPU律速要因の切り分け）
 
 ## 1. 目的・管理方針
 Koikatsu Sunshine Studio のVR描画性能・画質・操作性を改善する。開発ルールは「KKS_VR 開発プロジェクト指示.txt」を参照する。本書の正本は KKS_VR_tune の docs/PROJECT_STATUS.md とする。資料更新はユーザーの指示に基づく直接コミット、コード変更は原則として作業ブランチとプルリクエストで行い、承認なしにマージしない。本書は進捗の基準とし、実測・報告・仮説を区別する。
@@ -25,7 +25,7 @@ Koikatsu Sunshine Studio のVR描画性能・画質・操作性を改善する�
 - KKS_VR_tune: `1217a449c08406aac065e47d2420d117085b53a3`
 - VRPerfKit_RSF_KKS: `954094b6545dcc3e4043d4a4cd6b9f07c100fc1e`（BUILD.md 更新。PR #1 マージコミットは `a706ed506c37df86474ee9231b025340f013c547`）
 
-KKS_VR の CI は windows-2022、再帰サブモジュール取得、MSBuild restore/build（CharaStudioVR/KKS_Studio.csproj、Release）、KKS_CharaStudioVR.dll の artifact 登録。ゲームへの配置処理は無効化。マージ後の再ビルド・実機確認は未確認。
+KKS_VR の CI は windows-2022、再帰サブモジュール取得、MSBuild restore/build（CharaStudioVR/KKS_Studio.csproj、Release）、KKS_CharaStudioVR.dll の artifact 登録。ゲームへの配置処理は無効化。マージ後の実行DLLとコミットの厳密な対応は未確認。12/13の実機性能測定は3.1参照。
 
 VRPerfKit RSF のローカルビルドは VS2022 x64、CMake、Windows SDK/FXC、再帰サブモジュール、NVIDIA 公式 NVAPI、Oculus PC SDK の LibOVR/include が必要。OVR_CAPI.h 単体では不足し、OVR_CAPI_D3D.h 等の関連ヘッダーも必要。LibOVR の静的ライブラリはリンクしない。SDK バージョン、NVAPI SHA、クリーンビルド条件は未確認。RDM シェーダー生成不足は解決済み。
 
@@ -40,37 +40,60 @@ VRPerfKit RSF の主な反映コミット：
 KKS 向け資料：[設定仕様](https://github.com/monophony-hub/VRPerfKit_RSF_KKS/blob/master/docs_kks/CONFIGURATION.md)、[導入手順](https://github.com/monophony-hub/VRPerfKit_RSF_KKS/blob/master/docs_kks/KKS_SETUP.md)、[設定例](https://github.com/monophony-hub/VRPerfKit_RSF_KKS/blob/master/docs_kks/vrperfkit_RSF.yml)。一時的な README-KKS-diagnostics.txt は登録せず、内容を仕様書へ整理した。今後のソース共有は個別ファイル添付を推奨（ZIP から GitHub への直接転送に制約があった）。
 
 ## 3. 現状と測定情報
-以下は過去の会話・ユーザー報告に基づく。原測定ログとの照合は未実施。ソース反映状況は 2.1 のとおり。
 
-| 項目 | 状況 |
-|---|---|
-| SteamVR解像度 | 自動100%で片目2576×2696との報告。別測定で50%・1448×1556、約20ms。設定・基準解像度の差があるため直接比較不可 |
-| GPU負荷 | タスクマネージャー3D 50～70%程度。CPUも突出したコア負荷なしとの報告。律速箇所は未確定 |
-| FFR | 動作・性能改善の報告あり。理論シェーディング量を約30%まで下げても画質差は周辺の軽いギザギザ程度とのユーザー報告 |
-| FFR改善幅 | 過去の議論では約0.6～1.7ms以上の例が言及されたが、原測定条件未照合。確定ベンチマークとして扱わない |
-| MSAA | 通常8×との過去の議論。設定変更機能ありとの報告。0でギザギザが目立ったというユーザーの記憶あり。独立した比較は未確認 |
-| Upscaling | NIS・Render Scale 70%・Sharpness 0.3・Mip Bias有効との過去のログ要約。画質・処理時間に明確な変化なしとのユーザー報告。実行経路未確認 |
+### 3.1 2026-12-13 性能測定
+
+SteamVR 50%（片眼1488×1556、100%時2576×2696）、72Hz、MultiPass、NIS、FFR OFF、原則キャラ5体。基準MSAA 8、シャドウ VeryHigh / Cascades 4 / Distance 200。SSAO OFF。以下はスクリーンショット安定区間の目視概算であり、厳密なGPUパス別計測ではない。全テストの設定ログ照合は未完了。
+
+| ID | 変更条件 | CPU時間 | GPU時間 | T3比短縮 |
+|---|---|---:|---:|---:|
+| T3 | renderScale 100% | 6～7ms | 19.5ms | — |
+| T4 | renderScale 75% | 6～7ms | 19.3ms | 0.2ms |
+| T5 | renderScale 50% | 6～7ms | 18.9ms | 0.6ms |
+| T6 | renderScale 25% | 6～7ms | 18.0ms | 1.5ms |
+| T9 | MSAA=0（基準 -1、実効8） | 6～7ms | 17.8ms | 1.7ms |
+| T8 | シャドウ抑制 | 5～7ms | 14.3ms | 5.2ms |
+
+- T1：upscaling.enabled=true、method=nis、renderScale=25.0、sharpness=0.30、radius=0.95。ログでUnity片眼744×778、OpenVR 026フック、NISリソース生成を確認。画質低下あり。NIS dispatch・出力RTサイズは未確認。GPU時間は未測定。
+- T8：OverrideShadows=true、ShadowResolution=Low、ShadowCascades=0、ShadowDistance=0。ログ実値は Low / 1 / 0、MSAA 8、shadows=All。完全OFFではない。3パラメータの個別寄与は未分離。
+- T12：同一シーンのキャラクター表示数を変更し、通常シャドウと抑制を比較。共通設定は上記基準を想定（全ログ未照合）。
+
+| 表示体数 | 通常CPU | 通常GPU | 抑制CPU | 抑制GPU | GPU短縮 |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 3.2ms | 2.7ms | 約3ms | 2.5ms | 0.2ms |
+| 1 | 4.0ms | 6.5ms | 約3.5ms | 5.0ms | 1.5ms |
+| 3 | 5.5ms | 12.2ms | 約5ms | 9.5ms | 2.7ms |
+| 5 | 6.8ms | 18.0ms | 約6ms | 13.7ms | 4.3ms |
+
+T3とT12の5体基準には1.5ms差があるため別系列として扱う。
+
+### 3.2 考察・現在の優先課題
+
+- 5体時CPU時間は概ね5～7msで72Hz予算13.89msを下回り、GPU時間より短い。高負荷時はGPUが主な律速。0体等ではCPU時間がGPU時間を上回る場合もある。
+- renderScale 100→25%（画素数75%削減）で1.5ms（7.7%）改善。単純な差分モデルでは解像度依存の正味成分約2ms。純粋なピクセル処理時間ではない。
+- MSAA 8→0で1.7ms（8.7%）、シャドウ抑制で5.2ms（26.7%）改善。
+- T12の5体18.0msを差分分解すると、抑制時0体2.5ms、シャドウ設定差4.3ms、抑制後のキャラ依存負荷11.2ms。GPU内部の排他的な処理時間ではない。キャラ依存負荷の候補は頂点処理、スキニング、複数パス、補助カメラ、中間RT。未特定。
+- 抑制時5体13.7msは72Hz予算に近いが余裕は0.19msのみ。安定性には追加削減が必要。
+- 過去のFFR測定では周辺画質の低下を確認したが改善幅は小さいとの報告。今回の比較ではFFRを無効化した。
 
 ## 4. テーマ別進捗
 
 ### 4.1 FFR / VRS — 動作報告あり、追加調査保留
 - OpenVR バージョン選択・診断機能はコミット b61f718 で反映済み。追加 YAML トップレベルキーは openvrDiagnostics（既定 false）、openvrCompositorVersion（既定 0）、openvrSystemVersion（既定 0）。0 は従来選択、非ゼロは厳密なフィルターでフォールバックなし。インターフェース置換・FnTable フックは行わない。
-- KKS 設定例は診断 true、Compositor 26、System 0、gameMode left、VRS 有効、fastMode true、preciseResolution false、fastModeUsesHRMCount false、半径 0.40/0.65/0.90、dynamic false、hiddenMask 無効。NIS 有効（70%、sharpness 0.30、radius 0.95、Mip Bias 有効）だが効果未確認。
+- KKS 設定例は診断 true、Compositor 26、System 0、gameMode left、VRS 有効、fastMode true、preciseResolution false、fastModeUsesHRMCount false、半径 0.40/0.65/0.90、dynamic false、hiddenMask 無効。NIS 有効（70%、sharpness 0.30、radius 0.95、Mip Bias 有効）。12/13の縮小動作確認・性能測定は3.1参照。
 - 診断ログは OpenVR 呼び出し、OnSubmit、初期化、NVAPI/VRS 成功等を確認できる。累積カウンターは初回・600回ごと等（箇所によって初回のみ）。EnableVRS 成功は NVAPI の設定受理であり、画質・性能効果の証明ではない。マージ後の実機再検証は未実施。
 - 強度の追加調整より、適用範囲と他の律速要因を優先する。
 - 同解像度の中間RTにも適用され得るとの公開版の調査結果があるが、現行コード・実際のRTは未確認。
 - 必要ならRTの識別子、サイズ、形式、SampleDesc.Count、VRS適用/除外理由、描画回数、GPU時間を調査する。
 - シャドウマップ等、視線座標と対応しないRTへ無条件にVRSを適用しない。
 
-### 4.2 Upscaling — 最優先の未解決課題
-- 仮説：IVRSystem::GetRecommendedRenderTargetSize のフック未実行、初期化順序、Unity側の解像度上書き、Submit経路でのスキップ、テクスチャ形式/MSAAの制約、または拡大コストによる相殺。
-- 最初に現行RSFコードの解像度取得・Submit・NIS処理を確認する。
-- コード変更前に SteamVR 100%/RSF OFF、SteamVR 50%/RSF OFF、SteamVR 100%/RSF 50% を比較する。実際の画素数を確認し、必要ならRSF 25%も試す。FFR OFF、MSAA・シーン固定、再起動して測定。
-- 診断候補：元の推奨解像度、変更後の推奨解像度、Unity実描画RT、Submit入力/出力（左右・配列・bounds・サンプル数）、実行/スキップ回数と理由、GPU時間。
-- RSF単独修正をまず検討。Unityが縮小値を採用しない場合はKKS_VR側の解像度制御も検討する。二重縮小を避ける。
+### 4.2 Upscaling — 縮小動作確認済み、性能効果は限定的
+- T1で縮小とNIS初期化を確認。T3～T6の結果は3.1参照。
+- NIS実行回数・出力RT・スキップ理由の直接診断は未実施。
+- T7（NIS 100%対OFF）は保留。T13（シャドウ抑制時の縮小）も既存差分から推定可能なため優先度を下げる。抑制5体13.7msを基準に75/50/25%で13.5/13.1/12.2msと推定するが相互作用未検証。
 
-### 4.3 MSAA / メモリ帯域 — 未検証
-- MSAA 8/4/2/0 × FFR ON/OFF を同条件で比較する。
+### 4.3 MSAA / メモリ帯域 — 8→0測定済み、帯域律速は未検証
+- T9で8→0の比較済み（3.1参照）。必要に応じ4/2およびFFRとの組み合わせを比較する。
 - MSAAはサンプル単位のカバレッジ・深度・カラー保存等に影響。VRSは主にシェーディング頻度を削減。両者の性能効果は単純加算できない。
 - GPU-Z等でMemory Controller Load、GPUクロック、VRAM使用量を記録。可能ならGPUプロファイラーを利用する。
 - メモリ帯域・ROP律速は仮説であり、GPU使用率だけでは判定できない。
@@ -95,12 +118,13 @@ KKS 向け資料：[設定仕様](https://github.com/monophony-hub/VRPerfKit_RSF
 - どちらの手に表示するか、切替方法は未決定。
 
 ## 5. 次の作業（暫定優先順位）
-1. 開発環境整備・ローカル修正反映は完了。次回は必要に応じて VRPerfKit RSF の CI 整備（Oculus SDK の取得・利用条件、NVAPI/SDK バージョン固定、ビルド成果物）を検討する。性能改善の優先課題は引き続き Upscaling。
-2. Upscalingのソース調査と設定比較。既存の OpenVR/VRS 診断ログを活用し、不足する場合は最小限の追加診断を行う。
-3. MSAA・FFRの組み合わせ測定とメモリコントローラー負荷の記録。
-4. ASW/SSW比較。
-5. Hidden Area Mask、VRS適用範囲の追加調査（必要性に応じて）。
-6. 入力・GUI改善は独立テーマとして並行可能。
+1. T10：補助カメラの存在・描画回数を確認し、停止前後を比較。AuxiliaryCameraFPS=0は停止ではなく制限なし。
+2. T11：DisableAllImageEffects=trueで比較。ログ上有効なBloom/Vignette等の実描画を確認。
+3. T14：髪・衣装・アクセサリー等の個別非表示、アニメーション停止による負荷比較。
+4. T8追加：シャドウ解像度・カスケード・距離を個別に比較。完全無効化の設定追加も検討。
+5. 必要に応じカメラ別描画回数、頂点・メッシュ・マテリアル・SkinnedMeshRenderer数、GPUパス別計測を追加。
+6. T7、T13、MSAA 2/4、FFR、ASW/SSW、Hidden Area Maskは必要性に応じ実施。
+7. RSF CI整備、入力・GUI改善は独立テーマとして継続可能。
 
 ## 6. 測定・変更管理
 測定ごとに日時、測定ID、両リポジトリのコミット、実行DLLのバージョン、シーン・キャラクター数、SteamVR設定と実RTサイズ、リフレッシュレート、ASW/SSW、FFR設定、MSAA、Upscaling、GPU/CPU時間、FPS、GPU負荷、メモリコントローラー負荷、画質所見、ログ名を記録する。測定不能項目は未測定とする。架空のシミュレーション値は実測表に混ぜない。
@@ -112,3 +136,5 @@ KKS 向け資料：[設定仕様](https://github.com/monophony-hub/VRPerfKit_RSF
 - 2026-12-13：GitHubへの管理移行。ユーザーが公開リポジトリへの掲載を承認。
 
 - 2026-12-13：両リポジトリの PR #1 マージ確認。KKS_VR CI ビルド成功、VRPerfKit RSF のローカル修正・設定資料反映、LibOVR/include のみでのローカルビルド成功（ユーザー報告）、BUILD.md 更新を記録。性能測定・実機再検証・RSF CI は残課題。
+
+- 2026-12-13：Upscale、MSAA、シャドウ、キャラクター数の性能測定を記録。GPU律速の判断と次回の優先順位を更新。詳細報告書・原ログはユーザー管理のGoogle Driveに保管（公開リポジトリには非公開資料へのリンクを掲載しない）。
