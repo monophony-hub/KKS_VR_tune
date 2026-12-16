@@ -152,7 +152,12 @@ Windowsの主/副マウスボタン入れ替えをONにすると、VRトリガ�
 | 2 | SharedStudioGUI.cs 新設、GripMoveStudioNEOV2Tool.cs：左右 Hand Tool の GUI 共通化、片手以上 Hand なら表示可能、両手 Warp なら非表示、最後の利用者破棄時に GUI 破棄 | 627eeca |
 | 3 | SharedStudioGUI.cs / GripMoveStudioNEOV2Tool.cs / GripMenuHandler.cs：グリップ＋トリガーで非表示、再表示時に視界正面へ再配置。ApplicationMenu＋トリガーでも呼び戻し。操作時のクリック・把持抑制 | a13dd1b |
 
-- [Studio Tool] Enable Menu Tool = false（既定値、変更にはゲーム再起動が必要）。true では旧 Menu Tool の独立 GUI が復帰する設計。
+- Menu Toolの無効化オプションを追加した。
+  ```
+  [Studio Tool]
+  Enable Menu Tool = false
+  ```
+  既定値、変更にはゲーム再起動が必要。true では旧 Menu Tool の独立 GUI が復帰する設計。
 - GUI 再配置は既存の頭部前方0.3ローカル単位、スケール0.4を使用し、位置・サイズをリセット。VRGIN サブモジュールは変更なし。
 - [PR #3](https://github.com/monophony-hub/KKS_VR_tune/pull/3) はユーザーがマージ済み。マージコミット `ed3e862a9fdea5d58bc3bb69ba549c9aeac16d3e`（GitHub API確認）。[最終CI](https://github.com/monophony-hub/KKS_VR_tune/actions/runs/49826873845) と [別CI](https://github.com/monophony-hub/KKS_VR_tune/actions/runs/49826852378) 成功。
 
