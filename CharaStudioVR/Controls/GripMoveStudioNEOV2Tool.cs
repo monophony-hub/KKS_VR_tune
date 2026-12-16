@@ -1,12 +1,10 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using KK_VR.Settings;
 using KK_VR.Util;
 using Studio;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 using Valve.VR;
 using VRGIN.Controls;
 using VRGIN.Controls.Handlers;
@@ -19,7 +17,7 @@ namespace KK_VR.Controls
 {
     internal class GripMoveStudioNEOV2Tool : Tool
     {
-        private GUIQuad internalGui;
+
         private GameObject mirror1;
         private GameObject pointer;
         private MenuHandler menuHandlder;
@@ -45,29 +43,12 @@ namespace KK_VR.Controls
         protected override void OnAwake()
         {
             base.OnAwake();
-            SceneManager.sceneLoaded += OnSceneWasLoaded;
             Setup();
         }
 
         private void ResetGUIPosition()
         {
-            var head = VR.Camera.Head;
-            internalGui.transform.parent = transform;
-            internalGui.transform.localScale = Vector3.one * 0.4f;
-
-            if (head != null)
-            {
-                internalGui.transform.position = head.TransformPoint(new Vector3(0f, 0f, 0.3f));
-                internalGui.transform.rotation = Quaternion.LookRotation(head.TransformVector(new Vector3(0f, 0f, 1f)));
-            }
-            else
-            {
-                internalGui.transform.localPosition = new Vector3(0f, 0.05f, -0.06f);
-                internalGui.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            }
-
-            internalGui.transform.parent = transform.parent;
-            internalGui.UpdateAspect();
+            SharedStudioGUI.ResetPosition(transform);
         }
 
         private void CreatePointer()
@@ -94,7 +75,7 @@ namespace KK_VR.Controls
             if (marker != null) Destroy(marker);
             if (mirror1 != null) Destroy(mirror1);
             if (grabHandle != null) Destroy(grabHandle);
-            if (internalGui != null) DestroyImmediate(internalGui.gameObject);
+            SharedStudioGUI.Unregister(this);
         }
 
         private void Setup()
@@ -103,11 +84,7 @@ namespace KK_VR.Controls
             {
                 VRLog.Info("Loading GripMoveTool");
 
-                internalGui = GUIQuad.Create(null);
-                internalGui.gameObject.AddComponent<MoveableGUIObject>();
-                internalGui.gameObject.AddComponent<BoxCollider>();
-                internalGui.IsOwned = true;
-                DontDestroyOnLoad(internalGui.gameObject);
+                SharedStudioGUI.Register(this);
 
                 CreatePointer();
 
@@ -131,24 +108,12 @@ namespace KK_VR.Controls
             ikTool = IKTool.instance;
         }
 
-        protected override void OnStart()
-        {
-            base.OnStart();
-            StartCoroutine(ResetGUIPositionCo());
-        }
-
-        private IEnumerator ResetGUIPositionCo()
-        {
-            yield return new WaitForSeconds(0.1f);
-            ResetGUIPosition();
-        }
-
         protected override void OnDisable()
         {
             base.OnDisable();
             if (gripMenuHandler != null) gripMenuHandler.enabled = false;
             if (menuHandlder != null) menuHandlder.enabled = true;
-            if ((bool)internalGui) internalGui.gameObject.SetActive(false);
+            SharedStudioGUI.SetHandActive(this, false);
         }
 
         protected override void OnEnable()
@@ -156,12 +121,7 @@ namespace KK_VR.Controls
             base.OnEnable();
             if (gripMenuHandler != null) gripMenuHandler.enabled = true;
             if (menuHandlder != null) menuHandlder.enabled = false;
-            if ((bool)internalGui) internalGui.gameObject.SetActive(true);
-        }
-
-        protected void OnSceneWasLoaded(Scene scene, LoadSceneMode sceneMode)
-        {
-            if (sceneMode == LoadSceneMode.Single) StopAllCoroutines();
+            SharedStudioGUI.SetHandActive(this, true);
         }
 
         protected override void OnUpdate()
@@ -179,7 +139,7 @@ namespace KK_VR.Controls
                 ResetGUIPosition();
 
             if (Controller.GetPress(gripButton) && triggerPressDown)
-                internalGui.gameObject.SetActive(!internalGui.gameObject.activeSelf);
+                SharedStudioGUI.ToggleVisibility();
 
             if (Controller.GetPressDown(axis0Button))
             {
