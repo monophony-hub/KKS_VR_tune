@@ -25,6 +25,7 @@ namespace KK_VR.Controls
         private readonly EVRButtonId wheelAxis = EVRButtonId.k_EButton_Axis0;
         private readonly float wheelDeadzone = 0.001f;
         private float wheelTime = 0f;
+        private bool guiCommandTrigger;
 
         private bool IsResizing
         {
@@ -117,6 +118,7 @@ namespace KK_VR.Controls
 
         private void OnDisable()
         {
+            guiCommandTrigger = false;
             leftClick.Up();
             LaserVisible = false;
         }
@@ -124,6 +126,22 @@ namespace KK_VR.Controls
         protected void CheckInput()
         {
             IsPressing = false;
+            if ((Device.GetPress(EVRButtonId.k_EButton_Grip) ||
+                 Device.GetPress(EVRButtonId.k_EButton_ApplicationMenu)) &&
+                (Device.GetPress(leftClickButton) || Device.GetHairTriggerDown()))
+                guiCommandTrigger = true;
+
+            if (guiCommandTrigger)
+            {
+                leftClick.Up();
+                mouseDownPosition = null;
+                if (!Device.GetPress(leftClickButton) &&
+                    !Device.GetPress(EVRButtonId.k_EButton_Grip) &&
+                    !Device.GetPress(EVRButtonId.k_EButton_ApplicationMenu))
+                    guiCommandTrigger = false;
+                return;
+            }
+
             if (LaserVisible && (bool)_Target && !IsResizing)
             {
                 if (StudioSettings.EnableHairTriggerClick.Value && Device.GetHairTriggerDown())

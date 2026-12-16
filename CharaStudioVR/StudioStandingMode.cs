@@ -11,12 +11,9 @@ namespace KK_VR
 {
     internal class StudioStandingMode : StandingMode
     {
-        public override IEnumerable<Type> Tools { get; } = new[]
-        {
-            typeof(BetterMenuTool),
-            typeof(BetterWarpTool),
-            typeof(GripMoveStudioNEOV2Tool)
-        };
+        public override IEnumerable<Type> Tools { get; } = StudioSettings.EnableMenuTool.Value
+            ? new[] { typeof(BetterMenuTool), typeof(BetterWarpTool), typeof(GripMoveStudioNEOV2Tool) }
+            : new[] { typeof(BetterWarpTool), typeof(GripMoveStudioNEOV2Tool) };
 
         protected override Controller CreateLeftController()
         {
