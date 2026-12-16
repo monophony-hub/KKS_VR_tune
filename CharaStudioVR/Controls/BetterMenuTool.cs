@@ -48,7 +48,7 @@ namespace KK_VR.Controls
 
         private void TraceInput(string action, VRMouseInput button)
         {
-            button.Source = $"MenuTool/{Controller.name}/{Controller.GetInstanceID()}";
+            button.Source = $"MenuTool/{(Owner ? Owner.name : name)}/{(Owner ? Owner.GetInstanceID() : GetInstanceID())}";
             VRMouseInput.Trace($"source={button.Source} input={action} gui={(bool)(Object)Gui} cursor={Input.mousePosition}");
         }
 
