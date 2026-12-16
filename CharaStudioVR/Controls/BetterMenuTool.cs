@@ -46,6 +46,12 @@ namespace KK_VR.Controls
             base.OnDisable();
         }
 
+        private void TraceInput(string action, VRMouseInput button)
+        {
+            button.Source = $"MenuTool/{Controller.name}/{Controller.GetInstanceID()}";
+            VRMouseInput.Trace($"source={button.Source} input={action} gui={(bool)(Object)Gui} cursor={Input.mousePosition}");
+        }
+
         protected override void OnUpdate()
         {
             //base.OnUpdate();
@@ -53,11 +59,13 @@ namespace KK_VR.Controls
 
             if (controller.GetPressDown(EVRButtonId.k_EButton_SteamVR_Touchpad))
             {
+                TraceInput("TouchpadDown", rightClick);
                 rightClick.Down();
                 pressDownTime = Time.unscaledTime;
             }
             if (controller.GetPressDown(EVRButtonId.k_EButton_SteamVR_Trigger))
             {
+                TraceInput("TriggerDown", leftClick);
                 leftClick.Down();
                 pressDownTime = Time.unscaledTime;
             }
@@ -91,11 +99,13 @@ namespace KK_VR.Controls
 
             if (controller.GetPressUp(EVRButtonId.k_EButton_SteamVR_Touchpad))
             {
+                TraceInput("TouchpadUp", rightClick);
                 rightClick.Up();
                 pressDownTime = 0.0f;
             }
             if (controller.GetPressUp(EVRButtonId.k_EButton_SteamVR_Trigger))
             {
+                TraceInput("TriggerUp", leftClick);
                 leftClick.Up();
                 pressDownTime = 0.0f;
             }
