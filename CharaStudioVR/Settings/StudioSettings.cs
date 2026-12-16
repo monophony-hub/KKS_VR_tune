@@ -18,6 +18,7 @@ namespace KK_VR.Settings
         public static ConfigEntry<float> MaxLaserRange { get; private set; }
         public static ConfigEntry<bool> EnableBoop { get; private set; }
         public static ConfigEntry<float> WheelRepeatTime { get; private set; }
+        public static ConfigEntry<bool> EnableMenuTool { get; private set; }
         public static ConfigEntry<bool> EnableHairTriggerClick { get; private set; }
 
         public static VRSettings Create(ConfigFile config)
@@ -84,6 +85,9 @@ namespace KK_VR.Settings
                 new ConfigDescription(
                     "Defines how often the wheel input repeats when scrolling.",
                     new AcceptableValueRange<float>(0.01f, 0.5f)));
+
+            EnableMenuTool = config.Bind(SectionStudioTool, "Enable Menu Tool", false,
+                "Enable the controller-attached Menu Tool. Game restart required for change to take effect.");
 
             EnableHairTriggerClick = config.Bind(SectionStudioTool, "Enable Hair Trigger Click", false,
                 "Allow left clicking the UI without fully depressing the trigger.");
