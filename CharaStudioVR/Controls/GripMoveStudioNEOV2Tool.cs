@@ -34,6 +34,7 @@ namespace KK_VR.Controls
         private readonly EVRButtonId menuButton = EVRButtonId.k_EButton_ApplicationMenu;
         private readonly EVRButtonId axis0Button = EVRButtonId.k_EButton_Axis0;
 
+        private bool guiCommandTrigger;
         private bool screenGrabbed;
         private GameObject lastGrabbedObject;
         private GameObject grabbingObject;
@@ -48,7 +49,7 @@ namespace KK_VR.Controls
 
         private void ResetGUIPosition()
         {
-            SharedStudioGUI.ResetPosition(transform);
+            SharedStudioGUI.Recall(transform);
         }
 
         private void CreatePointer()
@@ -113,6 +114,7 @@ namespace KK_VR.Controls
             base.OnDisable();
             if (gripMenuHandler != null) gripMenuHandler.enabled = false;
             if (menuHandlder != null) menuHandlder.enabled = true;
+            guiCommandTrigger = false;
             SharedStudioGUI.SetHandActive(this, false);
         }
 
@@ -135,11 +137,22 @@ namespace KK_VR.Controls
             var triggerPress = Controller.GetPress(triggerButton);
             var triggerPressUp = Controller.GetPressUp(triggerButton);
 
-            if (Controller.GetPress(menuButton) && triggerPressDown)
-                ResetGUIPosition();
+            if (triggerPressDown && (Controller.GetPress(menuButton) || Controller.GetPress(gripButton)))
+            {
+                guiCommandTrigger = true;
+                if (Controller.GetPress(menuButton))
+                    ResetGUIPosition();
+                else
+                    SharedStudioGUI.ToggleVisibility(transform);
+            }
 
-            if (Controller.GetPress(gripButton) && triggerPressDown)
-                SharedStudioGUI.ToggleVisibility();
+            if (guiCommandTrigger)
+            {
+                if (triggerPressUp || !triggerPress) guiCommandTrigger = false;
+                triggerPressDown = false;
+                triggerPress = false;
+                triggerPressUp = false;
+            }
 
             if (Controller.GetPressDown(axis0Button))
             {
@@ -258,8 +271,9 @@ namespace KK_VR.Controls
 
         public override List<HelpText> GetHelpTexts()
         {
-            return new List<HelpText>(new HelpText[3]
+            return new List<HelpText>(new HelpText[4]
             {
+                HelpText.Create("Grip + trigger: hide / recall GUI", FindAttachPosition("rgrip"), new Vector3(-0.06f, 0.04f, 0f)),
                 HelpText.Create("Swipe as wheel.", FindAttachPosition("touchpad"), new Vector3(0.06f, 0.04f, 0f)),
                 HelpText.Create("Grip and move controller to move yourself", FindAttachPosition("rgrip"), new Vector3(0.06f, 0.04f, 0f)),
                 HelpText.Create("Trigger to grab objects / IK markers and move them along with controller.", FindAttachPosition("trigger"), new Vector3(-0.06f, -0.04f, 0f))

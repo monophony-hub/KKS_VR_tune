@@ -61,9 +61,22 @@ namespace KK_VR.Controls
             UpdateVisibility();
         }
 
-        public static void ToggleVisibility()
+        public static void ToggleVisibility(Transform controller)
         {
-            visible = !visible;
+            if (!visible)
+                Recall(controller);
+            else
+            {
+                visible = false;
+                UpdateVisibility();
+            }
+        }
+
+        public static void Recall(Transform controller)
+        {
+            if (!gui) return;
+            ResetPosition(controller);
+            visible = true;
             UpdateVisibility();
         }
 
