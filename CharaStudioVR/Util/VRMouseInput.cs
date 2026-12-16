@@ -13,17 +13,6 @@ namespace KK_VR.Util
         private static readonly int[] held = new int[2];
         private readonly bool logicalRight;
         private int physicalButton = -1;
-        public string Source { get; set; }
-
-        public static void Trace(string message)
-        {
-            VRPlugin.Logger?.LogInfo($"[VRMouseDiag] frame={UnityEngine.Time.frameCount} {message}");
-        }
-
-        private void Log(string action, int button, bool sent)
-        {
-            Trace($"source={Source} instance={GetHashCode()} action={action} swap={GetSystemMetrics(SM_SWAPBUTTON)} logical={(logicalRight ? "Right" : "Left")} physical={button} sent={sent} heldL={held[0]} heldR={held[1]} cursor={UnityEngine.Input.mousePosition}");
-        }
 
         public VRMouseInput(bool logicalRight)
         {
@@ -45,9 +34,8 @@ namespace KK_VR.Util
         // Unity main thread only. Retain the mapping until release.
         public void Down()
         {
-            if (physicalButton >= 0) { Log("DownDuplicate", physicalButton, false); return; }
+            if (physicalButton >= 0) return;
             int button = ResolveButton();
-            Log("Down", button, held[button] == 0);
             if (held[button] == 0) Send(button, true);
             held[button]++;
             physicalButton = button;
@@ -57,7 +45,6 @@ namespace KK_VR.Util
         {
             if (physicalButton < 0) return;
             int button = physicalButton;
-            Log("Up", button, held[button] == 1);
             if (held[button] == 1) Send(button, false);
             held[button]--;
             physicalButton = -1;
@@ -65,7 +52,7 @@ namespace KK_VR.Util
 
         public void Click()
         {
-            if (physicalButton >= 0 || held[ResolveButton()] != 0) { Log("ClickSuppressed", ResolveButton(), false); return; }
+            if (physicalButton >= 0 || held[ResolveButton()] != 0) return;
             Down();
             Up();
         }

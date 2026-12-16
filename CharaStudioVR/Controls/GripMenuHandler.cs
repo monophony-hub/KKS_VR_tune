@@ -54,8 +54,7 @@ namespace KK_VR.Controls
                     }
                     else
                     {
-                        TraceInput("TriggerUp");
-                    leftClick.Up();
+                        leftClick.Up();
                         mouseDownPosition = null;
                     }
                 }
@@ -122,12 +121,6 @@ namespace KK_VR.Controls
             LaserVisible = false;
         }
 
-        private void TraceInput(string action)
-        {
-            leftClick.Source = $"HandTool/{_Controller.name}/{_Controller.GetInstanceID()}";
-            VRMouseInput.Trace($"source={leftClick.Source} input={action} laser={LaserVisible} target={(bool)_Target} cursor={Input.mousePosition}");
-        }
-
         protected void CheckInput()
         {
             IsPressing = false;
@@ -135,14 +128,12 @@ namespace KK_VR.Controls
             {
                 if (StudioSettings.EnableHairTriggerClick.Value && Device.GetHairTriggerDown())
                 {
-                    TraceInput("HairTriggerDown");
                     leftClick.Click();
                 }
 
                 if (Device.GetPressDown(leftClickButton))
                 {
                     IsPressing = true;
-                    TraceInput("TriggerDown");
                     leftClick.Down();
                     mouseDownPosition = Vector2.Scale(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y), _ScaleVector);
                 }
