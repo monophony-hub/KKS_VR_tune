@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using KK_VR.Util;
 using UnityEngine;
 using Valve.VR;
 using VRGIN.Controls;
@@ -30,10 +31,20 @@ namespace KK_VR.Controls
 
         #region Override base functionality to add right clicks
 
+        private readonly VRMouseInput leftClick = new VRMouseInput(false);
+        private readonly VRMouseInput rightClick = new VRMouseInput(true);
         private float pressDownTime;
         private Vector2 touchDownPosition;
         private double _DeltaX;
         private double _DeltaY;
+
+        protected override void OnDisable()
+        {
+            leftClick.Up();
+            rightClick.Up();
+            pressDownTime = 0f;
+            base.OnDisable();
+        }
 
         protected override void OnUpdate()
         {
@@ -42,12 +53,12 @@ namespace KK_VR.Controls
 
             if (controller.GetPressDown(EVRButtonId.k_EButton_SteamVR_Touchpad))
             {
-                VR.Input.Mouse.RightButtonDown();
+                rightClick.Down();
                 pressDownTime = Time.unscaledTime;
             }
             if (controller.GetPressDown(EVRButtonId.k_EButton_SteamVR_Trigger))
             {
-                VR.Input.Mouse.LeftButtonDown();
+                leftClick.Down();
                 pressDownTime = Time.unscaledTime;
             }
 
@@ -80,12 +91,12 @@ namespace KK_VR.Controls
 
             if (controller.GetPressUp(EVRButtonId.k_EButton_SteamVR_Touchpad))
             {
-                VR.Input.Mouse.RightButtonUp();
+                rightClick.Up();
                 pressDownTime = 0.0f;
             }
             if (controller.GetPressUp(EVRButtonId.k_EButton_SteamVR_Trigger))
             {
-                VR.Input.Mouse.LeftButtonUp();
+                leftClick.Up();
                 pressDownTime = 0.0f;
             }
         }
