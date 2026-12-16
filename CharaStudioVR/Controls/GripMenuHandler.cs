@@ -1,5 +1,6 @@
 using System.Linq;
 using KK_VR.Settings;
+using KK_VR.Util;
 using UnityEngine;
 using Valve.VR;
 using VRGIN.Controls;
@@ -17,6 +18,7 @@ namespace KK_VR.Controls
         private GUIQuad _Target;
         private LineRenderer Laser;
         private Vector2? mouseDownPosition;
+        private readonly VRMouseInput leftClick = new VRMouseInput(false);
         protected DeviceLegacyAdapter Device => _Controller.Input;
 
         private readonly EVRButtonId leftClickButton = EVRButtonId.k_EButton_Axis1;
@@ -52,6 +54,7 @@ namespace KK_VR.Controls
                     }
                     else
                     {
+                        leftClick.Up();
                         mouseDownPosition = null;
                     }
                 }
@@ -85,7 +88,13 @@ namespace KK_VR.Controls
         protected override void OnUpdate()
         {
             base.OnUpdate();
-            if (!VR.Camera.gameObject.activeInHierarchy) return;
+            if (!VR.Camera.gameObject.activeInHierarchy)
+            {
+                leftClick.Up();
+                mouseDownPosition = null;
+                IsPressing = false;
+                return;
+            }
             if (LaserVisible)
             {
                 if (IsResizing)
@@ -108,6 +117,7 @@ namespace KK_VR.Controls
 
         private void OnDisable()
         {
+            leftClick.Up();
             LaserVisible = false;
         }
 
@@ -118,14 +128,13 @@ namespace KK_VR.Controls
             {
                 if (StudioSettings.EnableHairTriggerClick.Value && Device.GetHairTriggerDown())
                 {
-                    MouseOperations.MouseEvent(WindowsInterop.MouseEventFlags.LeftDown);
-                    MouseOperations.MouseEvent(WindowsInterop.MouseEventFlags.LeftUp);
+                    leftClick.Click();
                 }
 
                 if (Device.GetPressDown(leftClickButton))
                 {
                     IsPressing = true;
-                    MouseOperations.MouseEvent(WindowsInterop.MouseEventFlags.LeftDown);
+                    leftClick.Down();
                     mouseDownPosition = Vector2.Scale(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y), _ScaleVector);
                 }
 
@@ -135,7 +144,7 @@ namespace KK_VR.Controls
                 if (Device.GetPressUp(leftClickButton))
                 {
                     IsPressing = true;
-                    MouseOperations.MouseEvent(WindowsInterop.MouseEventFlags.LeftUp);
+                    leftClick.Up();
                     mouseDownPosition = null;
                 }
 
